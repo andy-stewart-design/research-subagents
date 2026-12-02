@@ -1,5 +1,5 @@
 ---
-model: openai-codex/gpt-6.1-terra
+model: openai-codex/gpt-6.2-sol
 thinking: low
 tools: [read, write, edit, bash]
 maxTimeout: 900

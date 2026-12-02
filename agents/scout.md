@@ -1,5 +1,5 @@
 ---
-model: openai-codex/gpt-6.1-terra
+model: openai-codex/gpt-6.2-sol
 thinking: low
 tools: [read, grep, find, ls]
 maxTimeout: 900

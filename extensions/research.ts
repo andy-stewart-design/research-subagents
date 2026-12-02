@@ -35,23 +35,15 @@ const ResearchResultSchema = Type.Object({
 type ResearchToolResult = AgentToolResult<ResearchToolDetails>;
 
 const LOCAL_PATH_IN_TASK = /(?:^|\s)(?:~\/|\.\.?\/|\/(?:Users|home|tmp|private|var|opt|Volumes)\/|[A-Za-z]:[\\/])\S*/u;
-const EXTERNAL_URL_IN_TASK = /\bhttps?:\/\//u;
 
 const LOCAL_TOOLS = new Set(["read", "write", "edit", "bash", "grep", "find", "ls"]);
-const EXTERNAL_TOOLS = new Set(["bash", ...KETCH_TOOLS]);
 
 function profileTaskError(input: ResearchInput, selectedTools: readonly string[]): string | undefined {
   const canInspectLocal = selectedTools.some((tool) => LOCAL_TOOLS.has(tool));
-  const canRetrieveExternal = selectedTools.some((tool) => EXTERNAL_TOOLS.has(tool));
   if (LOCAL_PATH_IN_TASK.test(input.task) && !canInspectLocal) {
     return input.agent === "researcher"
       ? "Researcher is external-only and cannot inspect local paths. Delegate local repository/file work to scout instead."
       : `${input.agent} has no selected local-capable tools and cannot inspect local paths. Delegate local repository/file work to a profile with read, write, edit, bash, grep, find, or ls.`;
-  }
-  if (EXTERNAL_URL_IN_TASK.test(input.task) && !canRetrieveExternal) {
-    return input.agent === "scout"
-      ? "Scout is local-only and cannot retrieve external URLs. Delegate web/documentation work to researcher instead."
-      : `${input.agent} has no selected external-capable tools and cannot retrieve external URLs. Delegate web/documentation work to a profile with bash or Ketch access.`;
   }
   return undefined;
 }

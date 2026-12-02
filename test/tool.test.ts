@@ -109,7 +109,7 @@ test("an incompatible Ketch backend blocks only researcher, not local Scout", as
   assert.match(researcher.content[0].text, /Ketch backend configuration differs/);
 });
 
-test("profile/domain mismatches fail closed before a child starts", async () => {
+test("local path guard blocks profiles without local tools before a child starts", async () => {
   let started = false;
   const harness = extensionHarness(async () => { started = true; return outcome(); });
   const researcher = await harness.tool.execute("research-1", {
@@ -117,15 +117,27 @@ test("profile/domain mismatches fail closed before a child starts", async () => 
   }, undefined, undefined, harness.context);
   assert.equal(researcher.isError, true);
   assert.match(researcher.content[0].text, /external-only/);
-  const scout = await harness.tool.execute("research-2", {
-    agent: "scout", task: "Check https://example.com for the latest documentation.",
-  }, undefined, undefined, harness.context);
-  assert.equal(scout.isError, true);
-  assert.match(scout.content[0].text, /local-only/);
   assert.equal(started, false);
 });
 
-test("domain heuristics follow configured tool capabilities", async () => {
+test("URL references dispatch to local-only profiles without preflight rejection", async () => {
+  const tasks = [
+    'Diagnose Git auth read-only from local terminal output: fatal: unable to access https://github.corp.ebay.com/repo: authentication failed. Do not use the network.',
+    'Inspect local Git config containing url.https://example.com/.insteadOf and an error referencing https://example.com/repo.',
+    'Check https://example.com for the latest documentation.',
+  ];
+  for (const tools of [["read", "grep", "find", "ls"], ["read"], ["write", "edit"]]) {
+    const started: string[] = [];
+    const harness = extensionHarness(async (input) => { started.push((input as { task: string }).task); return outcome(); }, undefined, undefined, () => tools);
+    for (const task of tasks) {
+      const result = await harness.tool.execute("literal-url", { agent: "scout", task }, undefined, undefined, harness.context);
+      assert.equal(result.structuredContent.status, "completed");
+    }
+    assert.deepEqual(started, tasks);
+  }
+});
+
+test("local path heuristic follows configured tool capabilities", async () => {
   for (const agent of ["scout", "researcher"] as const) {
     const harness = extensionHarness(async () => outcome(), undefined, undefined, () => ["bash"]);
     for (const task of ["Fetch https://example.com/docs.", "Inspect /Users/example/project/package.json."]) {

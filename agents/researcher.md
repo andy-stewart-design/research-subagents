@@ -1,5 +1,5 @@
 ---
-model: openai-codex/gpt-6.1-terra
+model: openai-codex/gpt-6.2-sol
 thinking: low
 tools:
   [mcp__ketch__search, mcp__ketch__scrape, mcp__ketch__code, mcp__ketch__docs]
